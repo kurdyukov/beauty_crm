@@ -27,7 +27,7 @@ erDiagram
   masters ||--o{ blocked_periods : ""
   masters ||--o{ appointments : ""
   clients ||--o{ client_notes : ""
-  clients ||--o{ appointments : ""
+  clients |o--o{ appointments : ""
   clients ||--o{ booking_requests : ""
   services |o--o{ appointments : ""
   appointments |o--o{ appointments : "correction of"
@@ -51,7 +51,7 @@ erDiagram
 | `services` | A service in the catalog | `name`, `zone` (brows, lips, eyes, other), `kind` (consultation, primary, correction, refresh, removal, other), `duration_minutes`, `price`, `deposit_amount`, `correction_weeks_min` / `max` (4 / 8), `correction_price`, `refresh_months_min` / `max` (12 / 18), `online_booking` (on), `color`, `position`, `is_active`. Archived, never deleted. |
 | `availability_rules` | Working hours for one weekday | `weekday` (1 = Monday), `start_time`, `end_time`, optional `valid_from` / `valid_to` |
 | `blocked_periods` | Time off | `starts_at`, `ends_at`, `reason` (master only) |
-| `appointments` | A visit | `client_id`, `service_id`, `zone`, `kind` (copied from the service when booked), `starts_at`, `ends_at`, `status` (confirmed, completed, cancelled, no_show), `origin` (master, client_auto_booking, request_approval), `price`, `deposit_amount`, `corrects_appointment_id` (a correction points at its primary), `notes` (client sees), cancellation fields (`cancelled_by`, `is_late_cancellation`, `reason`) |
+| `appointments` | A visit | `client_id` (optional: a visit can have no client card, with an optional `guest_name` instead), `service_id`, `zone`, `kind` (copied from the service when booked), `starts_at`, `ends_at`, `status` (confirmed, completed, cancelled, no_show), `origin` (master, client_auto_booking, request_approval), `price`, `deposit_amount`, `corrects_appointment_id` (a correction points at its primary), `notes` (client sees), cancellation fields (`cancelled_by`, `is_late_cancellation`, `reason`) |
 | `appointment_private_notes` | The master's private note on a visit | `appointment_id` (unique), `body` |
 | `booking_requests` | A client's request for a new visit or to move one | `kind` (new, change), `appointment_id` (for a move), `service_id`, `requested_starts_at` / `ends_at`, `original_starts_at` / `ends_at`, `status` (pending, approved, rejected, expired, withdrawn), `expires_at`, notes, decision fields, `resulting_appointment_id` |
 | `client_notifications` | Something a client should see (visit moved) | `kind`, `appointment_id`, old and new times, `read_at` |
@@ -107,6 +107,7 @@ Price and deposit: when a visit is created with a service, empty `zone`, `kind`,
 | File | What |
 | --- | --- |
 | `supabase/migrations/20261218000000_core_schema.sql` | Everything in "Foundation tables" above |
+| `supabase/migrations/20261218010000_optional_visit_client.sql` | A visit without a client: `client_id` nullable, `guest_name` |
 | `supabase/tests/local/run.sh` | Schema tests on a plain local Postgres 16 (no Supabase needed): roles, RLS, booking rules, double booking under simultaneous transactions, daylight saving |
 
 ## Next migrations (planned)

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
+import { visitTitle } from "@/lib/visit";
 import { fmtMoney } from "@/lib/money";
 import { fmtDate, fmtDateTime, fmtDayOfInstant, fmtTime, fmtTimeRange, localDate, nowMs } from "@/lib/time";
 import { PageHeader, Section } from "@/components/page-header";
@@ -10,7 +11,7 @@ import { AppointmentStatusBadge } from "@/components/status-badge";
 import { ToastOnLoad } from "@/components/toast-on-load";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { moveAppointment, setAppointmentStatus, updateAppointmentDetails } from "../../actions";
 
@@ -28,11 +29,15 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
     .eq("master_id", master.id)
     .maybeSingle();
   if (!a) notFound();
-  const [{ data: privateNote }, { data: corrects }] = await Promise.all([
+  const [{ data: privateNote }, { data: corrects }, { data: clients }] = await Promise.all([
     supabase.from("appointment_private_notes").select("body").eq("appointment_id", id).maybeSingle(),
     a.corrects_appointment_id
       ? supabase.from("appointments").select("id, starts_at").eq("id", a.corrects_appointment_id).maybeSingle()
       : Promise.resolve({ data: null }),
+    // A visit without a client can be linked to one here.
+    a.client_id
+      ? Promise.resolve({ data: null })
+      : supabase.from("clients").select("id, full_name").eq("master_id", master.id).eq("status", "active").order("full_name"),
   ]);
 
   const minutes = Math.round((Date.parse(a.ends_at) - Date.parse(a.starts_at)) / 60_000);
@@ -44,7 +49,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
   return (
     <>
       <ToastOnLoad message={typeof sp.ok === "string" ? sp.ok : undefined} />
-      <PageHeader title={a.client?.full_name ?? t.appointment.title} backHref="/m/calendar" subtitle={a.service?.name} />
+      <PageHeader title={visitTitle(a, t)} backHref="/m/calendar" subtitle={a.service?.name} />
 
       <Card className="mb-6 grid gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
@@ -144,6 +149,19 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
         <Card className="p-4">
           <ActionForm action={updateAppointmentDetails}>
             <input type="hidden" name="id" value={a.id} />
+            {clients ? (
+              <>
+                <Field label={t.appointment.client} htmlFor="client_id">
+                  <NativeSelect id="client_id" name="client_id" defaultValue="">
+                    <option value="">{t.appointment.noClient}</option>
+                    {clients.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
+                  </NativeSelect>
+                </Field>
+                <Field label={`${t.appointment.guestName} (${t.common.optional})`} htmlFor="guest_name" hint={t.appointment.guestNameHint}>
+                  <Input id="guest_name" name="guest_name" maxLength={120} defaultValue={a.guest_name ?? ""} />
+                </Field>
+              </>
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
               <Field label={`${t.appointment.price}, ${master.currency}`} htmlFor="price">
                 <Input id="price" name="price" inputMode="decimal" defaultValue={a.price ?? ""} />

@@ -162,7 +162,9 @@ export const uk: Messages = {
     late: "пізно",
     overlap: "Цей час перетинається з іншим візитом або заявкою.",
     pickClient: "Оберіть клієнта",
-    noClients: "Спочатку додайте клієнта.",
+    noClient: "Без клієнта",
+    guestName: "Ім'я",
+    guestNameHint: "Якщо клієнта ще немає у вашому списку.",
   },
   clients: {
     title: "Клієнти",

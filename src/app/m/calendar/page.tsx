@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
+import { visitTitle } from "@/lib/visit";
 import { addDays, fmtDate, fmtTimeRange, hhmm, isoWeekday, isValidDate, localDate, startOfWeek, toInstant, today } from "@/lib/time";
 import { PageHeader } from "@/components/page-header";
 import { AppointmentRow } from "@/components/appointment-row";
@@ -98,7 +99,7 @@ export default async function CalendarPage(props: PageProps<"/m/calendar">) {
                   items.map((item) =>
                     item.kind === "visit" ? (
                       <AppointmentRow key={item.a.id} href={`/m/appointments/${item.a.id}`} startsAt={item.a.starts_at} endsAt={item.a.ends_at} tz={tz}
-                        title={item.a.client?.full_name ?? ""} subtitle={item.a.service?.name} zone={item.a.zone} status={item.a.status} />
+                        title={visitTitle(item.a, t)} subtitle={item.a.service?.name} zone={item.a.zone} status={item.a.status} />
                     ) : item.kind === "request" ? (
                       <Link key={item.r.id} href="/m/requests" className="flex items-center gap-3 rounded-2xl border border-dashed border-amber-400 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950/30">
                         <div className="w-24 shrink-0 font-medium tabular-nums">{fmtTimeRange(item.r.requested_starts_at, item.r.requested_ends_at, tz, locale)}</div>
