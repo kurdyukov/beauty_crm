@@ -10,6 +10,9 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/m/calen
   const sp = await searchParams;
   const date = isValidDate(sp.date as string) ? (sp.date as string) : today(master.timezone);
   const clientId = typeof sp.client === "string" ? sp.client : undefined;
+  // From a tap or drag on the calendar grid.
+  const time = typeof sp.time === "string" && /^\d{2}:\d{2}$/.test(sp.time) ? sp.time : undefined;
+  const minutes = Number(sp.minutes);
 
   const [clientsRes, servicesRes, pastRes] = await Promise.all([
     supabase.from("clients").select("id, full_name").eq("master_id", master.id).eq("status", "active").order("full_name"),
@@ -36,6 +39,8 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/m/calen
           }))}
           date={date}
           clientId={clientId}
+          time={time}
+          minutes={minutes >= 10 && minutes <= 600 ? minutes : undefined}
           currency={master.currency}
         />
     </>
