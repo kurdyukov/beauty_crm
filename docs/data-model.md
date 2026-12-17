@@ -40,7 +40,7 @@ erDiagram
   clients ||--o{ treatment_cycles : "next"
 ```
 
-## Foundation tables (first migration)
+## Foundation tables (first migration, in this PR)
 
 | Table | One row is | Key columns |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Expired holds are switched to `expired` before every check.
 | `masters` | own workspace | reads their master(s) while active |
 | `clients` | full control of own cards (not the login link or invite fields) | own card only; edits contact fields through `update_my_client_info()` |
 | `client_notes`, `appointment_private_notes` | full control | none |
-| `services` | full control (no delete) | reads active services with online booking on |
+| `services` | full control (no delete; archive instead) | reads their master's catalog (names of past visits included); `request_booking` accepts only active services with online booking on |
 | `availability_rules`, `blocked_periods` | full control | none; sees free times only through `get_available_slots` |
 | `appointments` | read, create, edit; no delete | own visits only |
 | `booking_requests` | read; decide through functions | own requests only |
@@ -90,12 +90,24 @@ Expired holds are switched to `expired` before every check.
 | --- | --- | --- |
 | `get_available_slots(master, from, to, service?, appointment_to_move?)` | master or their client | Free start times for the service's duration |
 | `create_client_invite(client, days?)` | master | One-time invite token (only a hash is stored), 14 days |
+| `get_invite_info(token)` | anyone with the link | Master's and client's name for the invite page |
 | `accept_client_invite(token)` | client | Links the login to the card |
 | `request_booking(master, service, start, note?)` | client | Automatic mode: books. Manual: pending request that holds the slot. |
 | `request_appointment_change(appointment, new_start, note?)` | client | Pending move request |
 | `withdraw_booking_request(request)` | client | Withdraws own pending request |
 | `approve_booking_request(request, note?)` / `reject_booking_request(request, note?)` | master | Decide a request in one transaction |
-| `update_my_client_info(...)` | client | Edits own phone, birth date, Instagram |
+| `update_my_client_info(client, phone, birth_date, instagram)` | client | Edits own contact fields |
+| `mark_notifications_read(ids?)` | client | "Got it" on moved-visit notices |
+| `expire_my_stale_requests()` | master | Tidies expired holds (also done before every booking) |
+
+Price and deposit: when a visit is created with a service, empty `zone`, `kind`, `price` and `deposit_amount` are copied from it. A correction linked to its primary (`corrects_appointment_id`) takes the primary service's `correction_price`. Changing the visit's service refreshes them. The master can always type another price or deposit.
+
+## Migrations and tests
+
+| File | What |
+| --- | --- |
+| `supabase/migrations/20261218000000_core_schema.sql` | Everything in "Foundation tables" above |
+| `supabase/tests/local/run.sh` | Schema tests on a plain local Postgres 16 (no Supabase needed): roles, RLS, booking rules, double booking under simultaneous transactions, daylight saving |
 
 ## Next migrations (planned)
 
