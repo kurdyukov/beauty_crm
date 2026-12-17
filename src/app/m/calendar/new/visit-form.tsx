@@ -19,6 +19,7 @@ export function VisitForm({
   pastVisits,
   date,
   clientId,
+  serviceId: initialServiceId,
   time,
   minutes: initialMinutes,
   currency,
@@ -28,15 +29,16 @@ export function VisitForm({
   pastVisits: PastVisit[];
   date: string;
   clientId?: string;
+  serviceId?: string;
   time?: string;
   minutes?: number;
   currency: string;
 }) {
   const { t } = useI18n();
   const [client, setClient] = useState(clientId ?? "");
-  const [serviceId, setServiceId] = useState("");
+  const [serviceId, setServiceId] = useState(services.some((s) => s.id === initialServiceId) ? initialServiceId! : "");
   const service = services.find((s) => s.id === serviceId);
-  const [minutes, setMinutes] = useState(initialMinutes ?? 60);
+  const [minutes, setMinutes] = useState(initialMinutes ?? service?.duration_minutes ?? 60);
   const needsLink = service && (service.kind === "correction" || service.kind === "refresh");
   const linkable = client ? pastVisits.filter((v) => v.client_id === client && (!service || v.zone === service.zone)) : [];
 

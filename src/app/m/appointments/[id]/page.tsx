@@ -4,7 +4,8 @@ import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { visitTitle } from "@/lib/visit";
 import { fmtMoney } from "@/lib/money";
-import { fmtDate, fmtDateTime, fmtDayOfInstant, fmtTime, fmtTimeRange, localDate, nowMs } from "@/lib/time";
+import { fmtDate, fmtDateTime, fmtDayOfInstant, fmtTime, fmtTimeRange, localDate, nowMs, today } from "@/lib/time";
+import { toReminder } from "@/lib/reminders";
 import { PageHeader, Section } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { AppointmentStatusBadge } from "@/components/status-badge";
@@ -42,6 +43,10 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
       : supabase.from("clients").select("id, full_name").eq("master_id", master.id).eq("status", "active").order("full_name"),
     supabase.from("procedure_records").select("*, pigments:procedure_pigments(*)").eq("appointment_id", id).order("zone"),
   ]);
+  const { data: reminderRows } = procedures?.length
+    ? await supabase.from("procedure_reminders").select("*").in("record_id", procedures.map((r) => r.id))
+    : { data: [] };
+  const reminders = (reminderRows ?? []).map(toReminder);
 
   const minutes = Math.round((Date.parse(a.ends_at) - Date.parse(a.starts_at)) / 60_000);
   const upcoming = Date.parse(a.starts_at) > nowMs();
@@ -157,7 +162,9 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
         ) : null}
       >
         {procedures?.length ? (
-          <div className="grid gap-2">{procedures.map((r) => <ProcedureCard key={r.id} record={r} />)}</div>
+          <div className="grid gap-2">{procedures.map((r) => (
+            <ProcedureCard key={r.id} record={r} reminders={reminders.filter((x) => x.recordId === r.id)} tz={tz} today={today(tz)} />
+          ))}</div>
         ) : a.client_id ? null : (
           <p className="text-sm text-muted-foreground">{t.procedure.needsClient}</p>
         )}

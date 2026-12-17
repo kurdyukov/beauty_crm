@@ -10,6 +10,7 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/m/calen
   const sp = await searchParams;
   const date = isValidDate(sp.date as string) ? (sp.date as string) : today(master.timezone);
   const clientId = typeof sp.client === "string" ? sp.client : undefined;
+  const serviceId = typeof sp.service === "string" ? sp.service : undefined;
   // From a tap or drag on the calendar grid.
   const time = typeof sp.time === "string" && /^\d{2}:\d{2}$/.test(sp.time) ? sp.time : undefined;
   const minutes = Number(sp.minutes);
@@ -39,6 +40,7 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/m/calen
           }))}
           date={date}
           clientId={clientId}
+          serviceId={serviceId}
           time={time}
           minutes={minutes >= 10 && minutes <= 600 ? minutes : undefined}
           currency={master.currency}

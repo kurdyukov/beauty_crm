@@ -220,11 +220,29 @@ insert into public.procedure_pigments (master_id, record_id, position, brand, co
   select master_id, id, 0, 'Perma Blend', 'Mocha', 'B123' from public.procedure_records;
 select t.check((select count(*) from public.procedure_pigments p join public.procedure_records r on r.id=p.record_id where r.needle='1RL 0.30')=1, 'procedure saved with pigment, needle and voltage');
 select t.expect_error($$insert into public.procedure_pigments (master_id, record_id) select master_id, id from public.procedure_records$$, 'pigment with neither brand nor colour');
+-- Reminders
+insert into public.procedure_records (master_id, client_id, performed_on, zone, correction_weeks_min, correction_weeks_max, refresh_months_min, refresh_months_max)
+  select master_id, id, current_date - 40, 'lips', 4, 8, 12, 18 from public.clients where full_name='Client Two';
+insert into public.procedure_records (master_id, client_id, performed_on, zone, correction_weeks_min, correction_weeks_max)
+  select master_id, id, current_date - 100, 'eyes', 4, 8 from public.clients where full_name='Client One';
+select t.expect_error($$insert into public.procedure_records (master_id, client_id, performed_on, zone, correction_weeks_min, correction_weeks_max) select master_id, id, current_date, 'brows', 8, 4 from public.clients where full_name='Client One'$$, 'correction window upside down');
+select t.check((select status from public.procedure_reminders where zone='lips' and kind='correction')='due', 'correction due 4-8 weeks after');
+select t.check((select status from public.procedure_reminders where zone='lips' and kind='refresh')='upcoming', 'refresh not yet due');
+select t.check((select status from public.procedure_reminders where zone='eyes')='overdue', 'correction past its window is overdue');
+insert into public.appointments (master_id, client_id, zone, kind, starts_at, ends_at)
+  select master_id, id, 'lips', 'correction', '2027-08-02 10:00 Europe/Prague', '2027-08-02 11:30 Europe/Prague' from public.clients where full_name='Client Two';
+select t.check((select status='booked' and visit_id is not null from public.procedure_reminders where zone='lips' and kind='correction'), 'booking the correction marks the reminder booked');
+select t.check((select status from public.procedure_reminders where zone='lips' and kind='refresh')='upcoming', 'a correction visit does not count as the refresh');
+update public.appointments set status='cancelled', cancelled_by='master' where zone='lips' and kind='correction';
+select t.check((select status from public.procedure_reminders where zone='lips' and kind='correction')='due', 'cancelling the correction brings the reminder back');
+insert into public.procedure_records (master_id, client_id, performed_on, zone, refresh_months_min, refresh_months_max)
+  select master_id, id, current_date - 1, 'lips', 12, 18 from public.clients where full_name='Client Two';
+select t.check((select count(*) from public.procedure_reminders where zone='lips' and status='done')=2 and (select count(*) from public.procedure_reminders where zone='lips' and status='upcoming')=1, 'a later record closes the earlier reminders and carries its own');
 set role authenticated;
 select set_config('request.jwt.claim.sub','cccccccc-0000-0000-0000-000000000001',false);
-select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_pigments)=0, 'clients never see procedure records');
+select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_pigments)=0 and (select count(*) from public.procedure_reminders)=0, 'clients never see procedure records or reminders');
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000002',false);
-select t.check((select count(*) from public.procedure_records)=0, 'another master sees no procedure records');
+select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_reminders)=0, 'another master sees no procedure records or reminders');
 select t.expect_error($$insert into public.procedure_records (master_id, client_id, performed_on, zone) select r.master_id, r.client_id, current_date, 'lips' from (select 'x' as d) z cross join lateral (select (select id from public.masters where user_id='aaaaaaaa-0000-0000-0000-000000000001') master_id, null::uuid client_id) r$$, 'another master writes a record into A''s workspace');
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
 

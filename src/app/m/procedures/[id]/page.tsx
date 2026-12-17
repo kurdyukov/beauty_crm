@@ -40,6 +40,8 @@ export default async function ProcedurePage({ params }: PageProps<"/m/procedures
           needle: r.needle,
           voltage: r.voltage,
           notes: r.notes,
+          correctionWeeks: r.correction_weeks_min && r.correction_weeks_max ? [r.correction_weeks_min, r.correction_weeks_max] : null,
+          refreshMonths: r.refresh_months_min && r.refresh_months_max ? [r.refresh_months_min, r.refresh_months_max] : null,
           pigments: [...r.pigments]
             .sort((a, b) => a.position - b.position)
             .map((p) => ({ brand: p.brand ?? "", color: p.color_name ?? "", batch: p.batch_number ?? "", mix: p.mix_ratio ?? "" })),

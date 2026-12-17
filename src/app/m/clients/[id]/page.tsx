@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDateTime, today } from "@/lib/time";
+import { toReminder } from "@/lib/reminders";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { AppointmentRow } from "@/components/appointment-row";
@@ -26,12 +27,15 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
 
   const { data: client } = await supabase.from("clients").select("*").eq("id", id).eq("master_id", master.id).maybeSingle();
   if (!client) notFound();
-  const [visitsRes, notesRes, proceduresRes] = await Promise.all([
+  const [visitsRes, notesRes, proceduresRes, remindersRes] = await Promise.all([
     supabase.from("appointments").select("*, service:services(name)").eq("client_id", id).order("starts_at", { ascending: false }).limit(50),
     supabase.from("client_notes").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("procedure_records").select("*, pigments:procedure_pigments(*)").eq("client_id", id)
       .order("performed_on", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("procedure_reminders").select("*").eq("client_id", id),
   ]);
+  const reminders = (remindersRes.data ?? []).map(toReminder);
+  const day = today(tz);
   const procedures = proceduresRes.data ?? [];
   const visits = visitsRes.data ?? [];
   const active = client.status === "active";
@@ -70,7 +74,9 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
       >
         {procedures.length ? (
           <div className="grid gap-2">
-            {procedures.map((r) => <ProcedureCard key={r.id} record={r} />)}
+            {procedures.map((r) => (
+              <ProcedureCard key={r.id} record={r} reminders={reminders.filter((x) => x.recordId === r.id)} tz={tz} today={day} />
+            ))}
           </div>
         ) : (
           <Empty>{t.clients.noProcedures}</Empty>

@@ -3,6 +3,8 @@ import { CalendarDays, ChevronRight, Inbox, Plus, Users } from "lucide-react";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { visitTitle } from "@/lib/visit";
+import { toReminder, type Reminder } from "@/lib/reminders";
+import { ReminderList } from "@/components/procedure/reminder-list";
 import { addDays, fmtDate, toInstant, today } from "@/lib/time";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { AppointmentRow } from "@/components/appointment-row";
@@ -21,7 +23,7 @@ export default async function MasterHome({ searchParams }: PageProps<"/m">) {
   const weekEnd = toInstant(addDays(day, 8), "00:00", tz).toISOString();
   const select = "*, client:clients(full_name), service:services(name)";
 
-  const [todayRes, nextRes, pendingRes, clientsRes, hoursRes, servicesRes] = await Promise.all([
+  const [todayRes, nextRes, pendingRes, clientsRes, hoursRes, servicesRes, remindersRes, followUpRes] = await Promise.all([
     supabase.from("appointments").select(select)
       .eq("master_id", master.id).gte("starts_at", dayStart).lt("starts_at", dayEnd).order("starts_at"),
     supabase.from("appointments").select(select)
@@ -29,14 +31,26 @@ export default async function MasterHome({ searchParams }: PageProps<"/m">) {
       .gte("starts_at", dayEnd).lt("starts_at", weekEnd).order("starts_at").limit(6),
     supabase.from("booking_requests").select("id", { count: "exact", head: true })
       .eq("master_id", master.id).eq("status", "pending"),
-    supabase.from("clients").select("id, user_id").eq("master_id", master.id).eq("status", "active"),
+    supabase.from("clients").select("id, user_id, full_name, status").eq("master_id", master.id),
     supabase.from("availability_rules").select("id", { count: "exact", head: true }).eq("master_id", master.id),
     supabase.from("services").select("id", { count: "exact", head: true }).eq("master_id", master.id),
+    supabase.from("procedure_reminders").select("*").eq("master_id", master.id)
+      .in("status", ["due", "overdue"]).order("due_to").limit(30),
+    supabase.from("services").select("id, zone, kind").eq("master_id", master.id).eq("is_active", true)
+      .in("kind", ["correction", "refresh"]).order("position"),
   ]);
+  const reminders = (remindersRes.data ?? []).map(toReminder);
+  const allClients = clientsRes.data ?? [];
+  const names = Object.fromEntries(allClients.map((c) => [c.id, c.full_name]));
+  // "Book" opens a new visit for that client with the matching correction or refresh service.
+  const bookHref = (r: Reminder) => {
+    const service = (followUpRes.data ?? []).find((s) => s.kind === r.kind && s.zone === r.zone);
+    return `/m/calendar/new?client=${r.clientId}${service ? `&service=${service.id}` : ""}`;
+  };
 
   const visits = todayRes.data ?? [];
   const pending = pendingRes.count ?? 0;
-  const clients = clientsRes.data ?? [];
+  const clients = allClients.filter((c) => c.status === "active");
   const steps = [
     { done: (servicesRes.count ?? 0) > 0, label: t.dashboard.stepServices, href: "/m/settings/services" },
     { done: (hoursRes.count ?? 0) > 0, label: t.dashboard.stepHours, href: "/m/settings/hours" },
@@ -89,6 +103,12 @@ export default async function MasterHome({ searchParams }: PageProps<"/m">) {
           </Card>
         </Link>
       </div>
+
+      {reminders.length ? (
+        <Section title={t.reminders.title}>
+          <ReminderList reminders={reminders} names={names} bookHref={bookHref} tz={tz} today={day} />
+        </Section>
+      ) : null}
 
       <Section
         title={t.dashboard.todayVisits}
