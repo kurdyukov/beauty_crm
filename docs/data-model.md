@@ -108,6 +108,7 @@ Price and deposit: when a visit is created with a service, empty `zone`, `kind`,
 | --- | --- |
 | `supabase/migrations/20261218000000_core_schema.sql` | Everything in "Foundation tables" above |
 | `supabase/migrations/20261218010000_optional_visit_client.sql` | A visit without a client: `client_id` nullable, `guest_name` |
+| `supabase/migrations/20261218020000_client_names_and_procedures.sql` | Client card: `instagram` (bare handle, unique per master), `first_name`, `last_name`; `full_name` generated ("First Last" or "@handle"). `procedure_records` and `procedure_pigments` (below) |
 | `supabase/tests/local/run.sh` | Schema tests on a plain local Postgres 16 (no Supabase needed): roles, RLS, booking rules, double booking under simultaneous transactions, daylight saving |
 
 ## Next migrations (planned)
@@ -131,8 +132,8 @@ Submitted and signed rows are never updated (a trigger enforces it); a new versi
 
 | Table | One row is | Key columns |
 | --- | --- | --- |
-| `procedure_records` | What was done in one visit | `appointment_id` (unique), `zone`, `technique`, `needle` (type, configuration), `machine`, `anesthetic` (product, applied at), `skin_type`, `reaction`, `notes`, `closed_at` |
-| `procedure_pigments` | One pigment used | `record_id`, `brand`, `color_name`, `batch_number`, `expires_on`, `mix_ratio` |
+| `procedure_records` | **Built.** What was done, one row per zone | `client_id`, `appointment_id` (optional; unique with `zone`), `performed_on`, `zone`, `technique`, `needle`, `voltage`, `notes`. Later: `machine`, `anesthetic`, `skin_type`, `reaction` |
+| `procedure_pigments` | **Built.** One pigment used | `record_id`, `position`, `brand`, `color_name`, `batch_number`, `mix_ratio`. Later: `expires_on` |
 | `pigments` | The master's pigment stock list (optional) | `brand`, `color_name`, `batch_number`, `expires_on`, `is_active`. Picking from it fills `procedure_pigments`. |
 
 Pigment batch numbers matter for traceability under the EU REACH tattoo ink rules: if a batch is recalled, the master can find every client who got it.

@@ -6,6 +6,8 @@ import { requireMaster } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
 import { getI18n } from "@/lib/i18n/server";
 import { isLocale } from "@/lib/i18n";
+import type { Messages } from "@/lib/i18n/en";
+import { instagramHandle } from "@/lib/instagram";
 import { numberField } from "@/lib/money";
 import { siteOrigin } from "@/lib/origin";
 import { addDays, isValidDate, toInstant } from "@/lib/time";
@@ -145,26 +147,34 @@ export async function decideRequest(_: ActionState, form: FormData): Promise<Act
 
 // ---------------------------------------------------------------- clients
 
-function clientFields(form: FormData) {
+/** The client card fields, or the error to show: Instagram or a name is needed. */
+function clientFields(form: FormData, t: Messages) {
   const locale = str(form, "preferred_locale");
   const birth = str(form, "birth_date");
-  return {
-    full_name: str(form, "full_name"),
+  const instagram = instagramHandle(str(form, "instagram"));
+  if (instagram === "") return { error: t.clients.badInstagram };
+  const fields = {
+    instagram,
+    first_name: optional(form, "first_name"),
+    last_name: optional(form, "last_name"),
     phone: optional(form, "phone"),
     email: optional(form, "email")?.toLowerCase() ?? null,
     birth_date: isValidDate(birth) ? birth : null,
-    instagram: optional(form, "instagram"),
     source: optional(form, "source"),
     preferred_locale: isLocale(locale) ? locale : null,
   };
+  if (!fields.instagram && !fields.first_name && !fields.last_name) return { error: t.clients.nameOrInstagram };
+  return { fields };
 }
 
 export async function addClient(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, master } = await requireMaster();
   const { t } = await getI18n();
+  const { fields, error: invalid } = clientFields(form, t);
+  if (!fields) return { error: invalid };
   const { data, error } = await supabase
     .from("clients")
-    .insert({ master_id: master.id, ...clientFields(form) })
+    .insert({ master_id: master.id, ...fields })
     .select("id")
     .single();
   if (error) return { error: await friendlyError(error) };
@@ -174,14 +184,17 @@ export async function addClient(_: ActionState, form: FormData): Promise<ActionS
 
 export async function updateClient(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const { fields, error: invalid } = clientFields(form, t);
+  if (!fields) return { error: invalid };
   const { error } = await supabase
     .from("clients")
-    .update(clientFields(form))
+    .update(fields)
     .eq("id", str(form, "id"))
     .eq("master_id", master.id);
   if (error) return { error: await friendlyError(error) };
   refresh();
-  return { ok: (await getI18n()).t.common.saved };
+  return { ok: t.common.saved };
 }
 
 export async function setClientActive(_: ActionState, form: FormData): Promise<ActionState> {
@@ -212,6 +225,77 @@ export async function addClientNote(_: ActionState, form: FormData): Promise<Act
   if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: (await getI18n()).t.clients.noteAdded };
+}
+
+// -------------------------------------------------------------- procedures
+
+/** Create or update a procedure record with its pigments, then go back to where it was opened. */
+export async function saveProcedure(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const id = optional(form, "id");
+  const clientId = str(form, "client_id");
+  const date = str(form, "performed_on");
+  const zone = str(form, "zone") as Zone;
+  if (!clientId || !isValidDate(date) || !ZONES.includes(zone)) return { error: t.common.somethingWrong };
+  const record = {
+    performed_on: date,
+    zone,
+    technique: optional(form, "technique"),
+    needle: optional(form, "needle"),
+    voltage: optional(form, "voltage"),
+    notes: optional(form, "notes"),
+  };
+
+  let recordId = id;
+  if (id) {
+    const { error } = await supabase.from("procedure_records").update(record).eq("id", id).eq("master_id", master.id);
+    if (error) return { error: await friendlyError(error) };
+  } else {
+    const { data, error } = await supabase
+      .from("procedure_records")
+      .insert({ ...record, master_id: master.id, client_id: clientId, appointment_id: optional(form, "appointment_id") })
+      .select("id")
+      .single();
+    if (error) return { error: await friendlyError(error) };
+    recordId = data.id;
+  }
+
+  // Pigment rows come as parallel lists; rows with neither pigment nor colour are skipped.
+  const brands = form.getAll("pigment_brand").map((v) => String(v).trim());
+  const colors = form.getAll("pigment_color").map((v) => String(v).trim());
+  const batches = form.getAll("pigment_batch").map((v) => String(v).trim());
+  const mixes = form.getAll("pigment_mix").map((v) => String(v).trim());
+  const pigments = brands
+    .map((brand, i) => ({
+      master_id: master.id,
+      record_id: recordId!,
+      position: i,
+      brand: brand || null,
+      color_name: colors[i] || null,
+      batch_number: batches[i] || null,
+      mix_ratio: mixes[i] || null,
+    }))
+    .filter((p) => p.brand || p.color_name);
+  const { error: delError } = await supabase.from("procedure_pigments").delete().eq("record_id", recordId!);
+  if (delError) return { error: await friendlyError(delError) };
+  if (pigments.length) {
+    const { error } = await supabase.from("procedure_pigments").insert(pigments);
+    if (error) return { error: await friendlyError(error) };
+  }
+
+  refresh();
+  const back = str(form, "back").startsWith("/m/") ? str(form, "back") : `/m/clients/${clientId}`;
+  redirect(`${back}?ok=${encodeURIComponent(id ? t.common.saved : t.procedure.created)}`);
+}
+
+export async function deleteProcedure(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const { error } = await supabase.from("procedure_records").delete().eq("id", str(form, "id")).eq("master_id", master.id);
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  redirect(`/m/clients/${str(form, "client_id")}?ok=${encodeURIComponent(t.procedure.deleted)}`);
 }
 
 // ---------------------------------------------------------------- services

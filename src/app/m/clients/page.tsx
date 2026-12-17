@@ -26,7 +26,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/m/client
         (c) =>
           c.full_name.toLowerCase().includes(q) ||
           (c.email ?? "").includes(q) ||
-          (c.instagram ?? "").toLowerCase().includes(q) ||
+          (!!c.instagram && c.instagram.includes(q.replace(/^@/, ""))) ||
           (digits.length >= 3 && (c.phone ?? "").replace(/\D/g, "").includes(digits)),
       )
     : all;
@@ -47,11 +47,11 @@ export default async function ClientsPage({ searchParams }: PageProps<"/m/client
           {clients.map((c) => (
             <Link key={c.id} href={`/m/clients/${c.id}`} className="flex items-center gap-3 p-3 hover:bg-muted/50">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">
-                {c.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
+                {c.full_name.replace(/^@/, "").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{c.full_name}</div>
-                <div className="truncate text-xs text-muted-foreground">{c.phone || c.instagram || c.email}</div>
+                <div className="truncate text-xs text-muted-foreground">{[c.instagram && c.first_name ? `@${c.instagram}` : null, c.phone || c.email].filter(Boolean).join(" · ")}</div>
               </div>
               <Badge variant={c.user_id ? "success" : "secondary"}>{c.user_id ? t.clients.hasApp : t.clients.noApp}</Badge>
               <ChevronRight className="size-4 text-muted-foreground" />

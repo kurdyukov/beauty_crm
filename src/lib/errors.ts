@@ -7,6 +7,7 @@ export async function friendlyError(error: PostgrestError | null | undefined): P
   if (!error) return t.common.somethingWrong;
   console.error("[db]", error.code, error.message, error.hint);
   if (error.code === "23P01") return t.appointment.overlap; // overlapping time
+  if (error.code === "23505" && error.message.includes("clients_master_instagram_key")) return t.clients.instagramTaken;
   if (error.code === "22023" || error.code === "23505" || error.code === "42501") {
     // Our own database functions raise readable English sentences; show the
     // translation when we have one.

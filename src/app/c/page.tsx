@@ -37,7 +37,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
   return (
     <>
       <ToastOnLoad message={done} />
-      <PageHeader title={t.client.hello(client.full_name.split(" ")[0])} subtitle={t.client.yourMaster(master.business_name || master.display_name)} />
+      <PageHeader title={t.client.hello(client.first_name ?? client.full_name.split(" ")[0])} subtitle={t.client.yourMaster(master.business_name || master.display_name)} />
 
       {notices.length ? (
         <Card className="mb-6 grid gap-2 border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">

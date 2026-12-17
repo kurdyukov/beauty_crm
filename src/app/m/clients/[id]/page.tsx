@@ -13,6 +13,8 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { ClientFields } from "../client-fields";
 import { InviteLink } from "./invite-link";
+import { ProcedureCard } from "@/components/procedure/procedure-card";
+import { instagramUrl } from "@/lib/instagram";
 import { addClientNote, setClientActive, updateClient } from "../../actions";
 
 export default async function ClientPage({ params, searchParams }: PageProps<"/m/clients/[id]">) {
@@ -24,10 +26,13 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
 
   const { data: client } = await supabase.from("clients").select("*").eq("id", id).eq("master_id", master.id).maybeSingle();
   if (!client) notFound();
-  const [visitsRes, notesRes] = await Promise.all([
+  const [visitsRes, notesRes, proceduresRes] = await Promise.all([
     supabase.from("appointments").select("*, service:services(name)").eq("client_id", id).order("starts_at", { ascending: false }).limit(50),
     supabase.from("client_notes").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+    supabase.from("procedure_records").select("*, pigments:procedure_pigments(*)").eq("client_id", id)
+      .order("performed_on", { ascending: false }).order("created_at", { ascending: false }),
   ]);
+  const procedures = proceduresRes.data ?? [];
   const visits = visitsRes.data ?? [];
   const active = client.status === "active";
 
@@ -37,7 +42,15 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
       <PageHeader
         title={client.full_name}
         backHref="/m/clients"
-        subtitle={client.user_id ? t.clients.linked : t.clients.noApp}
+        subtitle={
+          <>
+            {client.instagram ? (
+              <a href={instagramUrl(client.instagram)} target="_blank" rel="noopener noreferrer" className="text-primary">@{client.instagram}</a>
+            ) : null}
+            {client.instagram ? " · " : ""}
+            {client.user_id ? t.clients.linked : t.clients.noApp}
+          </>
+        }
         action={active ? (
           <Link href={`/m/calendar/new?client=${client.id}`} className={buttonVariants({ size: "sm" })}><Plus /> {t.clients.newVisit}</Link>
         ) : null}
@@ -50,6 +63,19 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
           </Card>
         </Section>
       ) : null}
+
+      <Section
+        title={t.clients.procedures}
+        action={<Link href={`/m/clients/${client.id}/procedures/new`} className="inline-flex items-center gap-1 text-sm font-medium text-primary"><Plus className="size-4" /> {t.procedure.add}</Link>}
+      >
+        {procedures.length ? (
+          <div className="grid gap-2">
+            {procedures.map((r) => <ProcedureCard key={r.id} record={r} />)}
+          </div>
+        ) : (
+          <Empty>{t.clients.noProcedures}</Empty>
+        )}
+      </Section>
 
       <Section title={t.clients.visits}>
         {visits.length ? (
