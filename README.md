@@ -17,7 +17,7 @@ Stack: Next.js 16 and TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Le
 
 | Who | Screens |
 |---|---|
-| Master (`/m`) | Today, Calendar (week list, or a grid with day, 3 days, work week, week and month views: tap to add a visit, drag to move or resize), New visit, Visit (done, no-show, cancel by master or client with the late flag, change time, price, deposit, notes, private note), Clients (search, add, edit, invite link, private notes, visits), Requests (approve or decline bookings and moves), Settings (profile, services, working hours, time off, booking rules, language) |
+| Master (`/m`) | Today, Calendar (week list, or a grid with day, 3 days, work week, week and month views: tap to add a visit, drag to move or resize), New visit, Visit (done, no-show, cancel by master or client with the late flag, change time, price, deposit, notes, private note), Clients (Instagram first, then first and last name; search, add, edit, invite link, private notes, visits, procedure records with zone, technique, pigments and colours, needle and voltage), Requests (approve or decline bookings and moves), Settings (profile, services, working hours, time off, booking rules, language) |
 | Client (`/c`) | Visits (upcoming, requests, past, "your master moved a visit" notices), Book (service → day → time), Ask to move, Profile (contact fields, master's contact, language) |
 
 Anyone who signs up without an invite becomes a master and gets a workspace. Clients join only through an invite link.

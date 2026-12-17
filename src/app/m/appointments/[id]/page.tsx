@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
+import { Plus } from "lucide-react";
+import { ProcedureCard } from "@/components/procedure/procedure-card";
 import { moveAppointment, setAppointmentStatus, updateAppointmentDetails } from "../../actions";
 
 export default async function AppointmentPage({ params, searchParams }: PageProps<"/m/appointments/[id]">) {
@@ -29,7 +31,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
     .eq("master_id", master.id)
     .maybeSingle();
   if (!a) notFound();
-  const [{ data: privateNote }, { data: corrects }, { data: clients }] = await Promise.all([
+  const [{ data: privateNote }, { data: corrects }, { data: clients }, { data: procedures }] = await Promise.all([
     supabase.from("appointment_private_notes").select("body").eq("appointment_id", id).maybeSingle(),
     a.corrects_appointment_id
       ? supabase.from("appointments").select("id, starts_at").eq("id", a.corrects_appointment_id).maybeSingle()
@@ -38,6 +40,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
     a.client_id
       ? Promise.resolve({ data: null })
       : supabase.from("clients").select("id, full_name").eq("master_id", master.id).eq("status", "active").order("full_name"),
+    supabase.from("procedure_records").select("*, pigments:procedure_pigments(*)").eq("appointment_id", id).order("zone"),
   ]);
 
   const minutes = Math.round((Date.parse(a.ends_at) - Date.parse(a.starts_at)) / 60_000);
@@ -144,6 +147,21 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
           </Card>
         </Section>
       ) : null}
+
+      <Section
+        title={t.procedure.forVisit}
+        action={a.client_id ? (
+          <Link href={`/m/clients/${a.client_id}/procedures/new?appointment=${a.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+            <Plus className="size-4" /> {t.procedure.add}
+          </Link>
+        ) : null}
+      >
+        {procedures?.length ? (
+          <div className="grid gap-2">{procedures.map((r) => <ProcedureCard key={r.id} record={r} />)}</div>
+        ) : a.client_id ? null : (
+          <p className="text-sm text-muted-foreground">{t.procedure.needsClient}</p>
+        )}
+      </Section>
 
       <Section title={t.appointment.details}>
         <Card className="p-4">

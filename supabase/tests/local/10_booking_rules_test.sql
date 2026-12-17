@@ -51,9 +51,9 @@ insert into public.services (master_id, name, zone, kind, duration_minutes, pric
 select t.expect_error($$insert into public.services (master_id, name, duration_minutes, price, deposit_amount) values (private.current_master_id(), 'Bad', 60, 100, 200)$$, 'deposit above price');
 select t.expect_error($$insert into public.services (master_id, name, duration_minutes, correction_weeks_min, correction_weeks_max) values (private.current_master_id(), 'Bad', 60, 8, 4)$$, 'correction window upside down');
 select t.expect_error($$delete from public.services$$, 'master deletes a service (archive instead)');
-insert into public.clients (master_id, full_name, email) values (private.current_master_id(), 'Client One', 'client1@x');
-insert into public.clients (master_id, full_name, email) values (private.current_master_id(), 'Client Two', 'client2@x');
-select t.expect_error($$insert into public.clients (master_id, full_name, email) values (private.current_master_id(), 'Dup', 'CLIENT1@x')$$, 'duplicate email in one workspace');
+insert into public.clients (master_id, first_name, last_name, email) values (private.current_master_id(), 'Client', 'One', 'client1@x');
+insert into public.clients (master_id, first_name, last_name, email) values (private.current_master_id(), 'Client', 'Two', 'client2@x');
+select t.expect_error($$insert into public.clients (master_id, first_name, email) values (private.current_master_id(), 'Dup', 'CLIENT1@x')$$, 'duplicate email in one workspace');
 select t.expect_error($$update public.clients set user_id = 'cccccccc-0000-0000-0000-000000000001'$$, 'master links an arbitrary login to a card');
 insert into t.ids select 'inv1', public.create_client_invite((select id from public.clients where full_name='Client One'));
 insert into t.ids select 'inv2', public.create_client_invite((select id from public.clients where full_name='Client Two'));
@@ -93,8 +93,8 @@ select t.check((select count(*) from public.client_notes)=0, 'client cannot read
 select t.check((select count(*) from public.services)=3, 'client reads the catalog');
 select t.check((select count(*) from public.availability_rules)=0, 'client cannot read raw working hours');
 select public.update_my_client_info((select id from public.clients), '+420 777 000 111', date '1990-05-01', '@client1');
-select t.check((select phone='+420 777 000 111' and instagram='@client1' from public.clients), 'client edits own contact fields');
-update public.clients set full_name='Hacker';
+select t.check((select phone='+420 777 000 111' and instagram='client1' from public.clients), 'client edits own contact fields, Instagram kept as the bare handle');
+update public.clients set first_name='Hacker';
 select t.check((select full_name from public.clients)='Client One', 'client cannot edit own card directly');
 select t.check((select count(*) from public.get_available_slots(t.id('masterA'), date '2027-01-11', date '2027-01-11', t.id('brows')))=20, '20 starts for a 2.5 h service (08:00 to 17:30, every 30 min)');
 select t.expect_error($$select * from public.get_available_slots(t.id('masterA'), date '2027-01-11', date '2027-01-11')$$, 'slots without a service');
@@ -204,6 +204,28 @@ select t.check((select count(*) from public.client_notifications where appointme
 set role authenticated;
 select set_config('request.jwt.claim.sub','cccccccc-0000-0000-0000-000000000002',false);
 select t.check((select count(*) from public.appointments where client_id is null)=0, 'clients never see visits without a client');
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+
+-- ===== Client names, Instagram, procedure records
+select t.check((select full_name from public.clients where email='client1@x')='Client One', 'full name built from first and last name');
+insert into public.clients (master_id, instagram) values (private.current_master_id(), 'olena.brows');
+select t.check((select full_name from public.clients where instagram='olena.brows')='@olena.brows', 'Instagram-only card shows the handle');
+select t.expect_error($$insert into public.clients (master_id, phone) values (private.current_master_id(), '+420')$$, 'card without a name or Instagram');
+select t.expect_error($$insert into public.clients (master_id, first_name, instagram) values (private.current_master_id(), 'Twin', 'olena.brows')$$, 'same Instagram twice in one workspace');
+select t.expect_error($$insert into public.clients (master_id, instagram) values (private.current_master_id(), '@Bad Handle')$$, 'Instagram stored with @ or spaces');
+select t.expect_error($$insert into public.clients (master_id, first_name, full_name) values (private.current_master_id(), 'X', 'Y')$$, 'full name written directly');
+insert into public.procedure_records (master_id, client_id, performed_on, zone, technique, needle, voltage)
+  select master_id, id, '2027-06-07', 'brows', 'Powder', '1RL 0.30', '7.5 V' from public.clients where instagram='olena.brows';
+insert into public.procedure_pigments (master_id, record_id, position, brand, color_name, batch_number)
+  select master_id, id, 0, 'Perma Blend', 'Mocha', 'B123' from public.procedure_records;
+select t.check((select count(*) from public.procedure_pigments p join public.procedure_records r on r.id=p.record_id where r.needle='1RL 0.30')=1, 'procedure saved with pigment, needle and voltage');
+select t.expect_error($$insert into public.procedure_pigments (master_id, record_id) select master_id, id from public.procedure_records$$, 'pigment with neither brand nor colour');
+set role authenticated;
+select set_config('request.jwt.claim.sub','cccccccc-0000-0000-0000-000000000001',false);
+select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_pigments)=0, 'clients never see procedure records');
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000002',false);
+select t.check((select count(*) from public.procedure_records)=0, 'another master sees no procedure records');
+select t.expect_error($$insert into public.procedure_records (master_id, client_id, performed_on, zone) select r.master_id, r.client_id, current_date, 'lips' from (select 'x' as d) z cross join lateral (select (select id from public.masters where user_id='aaaaaaaa-0000-0000-0000-000000000001') master_id, null::uuid client_id) r$$, 'another master writes a record into A''s workspace');
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
 
 -- ===== DST: 2027-03-28 clocks go forward in Prague

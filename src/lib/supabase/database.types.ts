@@ -437,12 +437,14 @@ export type Database = {
           created_at: string;
           deactivated_at: string | null;
           email: string | null;
-          full_name: string;
+          first_name: string | null;
+          full_name: string; // generated, never null (first/last name or @instagram)
           id: string;
           instagram: string | null;
           invite_expires_at: string | null;
           invite_token_hash: string | null;
           joined_at: string | null;
+          last_name: string | null;
           master_id: string;
           phone: string | null;
           preferred_locale: Database["public"]["Enums"]["app_locale"] | null;
@@ -456,12 +458,14 @@ export type Database = {
           created_at?: string;
           deactivated_at?: string | null;
           email?: string | null;
-          full_name: string;
+          first_name?: string | null;
+          full_name?: never;
           id?: string;
           instagram?: string | null;
           invite_expires_at?: string | null;
           invite_token_hash?: string | null;
           joined_at?: string | null;
+          last_name?: string | null;
           master_id: string;
           phone?: string | null;
           preferred_locale?: Database["public"]["Enums"]["app_locale"] | null;
@@ -475,12 +479,14 @@ export type Database = {
           created_at?: string;
           deactivated_at?: string | null;
           email?: string | null;
-          full_name?: string;
+          first_name?: string | null;
+          full_name?: never;
           id?: string;
           instagram?: string | null;
           invite_expires_at?: string | null;
           invite_token_hash?: string | null;
           joined_at?: string | null;
+          last_name?: string | null;
           master_id?: string;
           phone?: string | null;
           preferred_locale?: Database["public"]["Enums"]["app_locale"] | null;
@@ -564,6 +570,114 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      procedure_pigments: {
+        Row: {
+          batch_number: string | null;
+          brand: string | null;
+          color_name: string | null;
+          id: string;
+          master_id: string;
+          mix_ratio: string | null;
+          position: number;
+          record_id: string;
+        };
+        Insert: {
+          batch_number?: string | null;
+          brand?: string | null;
+          color_name?: string | null;
+          id?: string;
+          master_id: string;
+          mix_ratio?: string | null;
+          position?: number;
+          record_id: string;
+        };
+        Update: {
+          batch_number?: string | null;
+          brand?: string | null;
+          color_name?: string | null;
+          id?: string;
+          master_id?: string;
+          mix_ratio?: string | null;
+          position?: number;
+          record_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "procedure_pigments_master_id_record_id_fkey";
+            columns: ["master_id", "record_id"];
+            isOneToOne: false;
+            referencedRelation: "procedure_records";
+            referencedColumns: ["master_id", "id"];
+          },
+        ];
+      };
+      procedure_records: {
+        Row: {
+          appointment_id: string | null;
+          client_id: string;
+          created_at: string;
+          id: string;
+          master_id: string;
+          needle: string | null;
+          notes: string | null;
+          performed_on: string;
+          technique: string | null;
+          updated_at: string;
+          voltage: string | null;
+          zone: Database["public"]["Enums"]["treatment_zone"];
+        };
+        Insert: {
+          appointment_id?: string | null;
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          master_id: string;
+          needle?: string | null;
+          notes?: string | null;
+          performed_on: string;
+          technique?: string | null;
+          updated_at?: string;
+          voltage?: string | null;
+          zone: Database["public"]["Enums"]["treatment_zone"];
+        };
+        Update: {
+          appointment_id?: string | null;
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          master_id?: string;
+          needle?: string | null;
+          notes?: string | null;
+          performed_on?: string;
+          technique?: string | null;
+          updated_at?: string;
+          voltage?: string | null;
+          zone?: Database["public"]["Enums"]["treatment_zone"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "procedure_records_master_id_appointment_id_fkey";
+            columns: ["master_id", "appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["master_id", "id"];
+          },
+          {
+            foreignKeyName: "procedure_records_master_id_client_id_fkey";
+            columns: ["master_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["master_id", "id"];
+          },
+          {
+            foreignKeyName: "procedure_records_master_id_fkey";
+            columns: ["master_id"];
+            isOneToOne: false;
+            referencedRelation: "masters";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       profiles: {
         Row: {
