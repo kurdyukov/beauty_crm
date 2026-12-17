@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -43,6 +44,7 @@ export function VisitForm({
           {clients.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
         </NativeSelect>
       </Field>
+      <Link href="/m/clients/new" className="-mt-2 text-sm text-primary">+ {t.clients.add}</Link>
       {client ? null : (
         <Field label={`${t.appointment.guestName} (${t.common.optional})`} htmlFor="guest_name" hint={t.appointment.guestNameHint}>
           <Input id="guest_name" name="guest_name" maxLength={120} />
