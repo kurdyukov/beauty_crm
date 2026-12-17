@@ -237,7 +237,7 @@ function Legend() {
     <ul className="mt-5 grid gap-1.5 text-xs text-muted-foreground">
       {item("border-l-4 border-primary bg-primary/15", t.appointment.status.confirmed)}
       {item("border-l-4 border-slate-400 bg-slate-400/15", t.appointment.status.completed)}
-      {item("border-l-4 border-red-500 bg-red-500/10", t.appointment.status.no_show)}
+      {item("border-l-4 border-zinc-800 bg-zinc-800/10 dark:border-zinc-300 dark:bg-zinc-300/10", t.appointment.status.no_show)}
       {item("border border-dashed border-amber-500 bg-amber-50 dark:bg-amber-950/40", t.calendar.request)}
       {item("cal-blocked border border-border", t.calendar.timeOff)}
     </ul>
@@ -626,8 +626,8 @@ function TimeGrid({
 
                 {now && now.day === day ? (
                   <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: (now.min / 60) * HOUR }}>
-                    <span className="-ml-1 size-2 rounded-full bg-red-500" />
-                    <span className="h-0.5 flex-1 bg-red-500" />
+                    <span className="-ml-1 size-2 rounded-full bg-primary" />
+                    <span className="h-0.5 flex-1 bg-primary" />
                   </div>
                 ) : null}
               </div>
@@ -655,7 +655,7 @@ function offHours(work: [number, number][]): [number, number][] {
 const TONE: Record<string, string> = {
   confirmed: "border-primary bg-primary/15 hover:bg-primary/25",
   completed: "border-slate-400 bg-slate-400/15 text-muted-foreground hover:bg-slate-400/25",
-  no_show: "border-red-500 bg-red-500/10 hover:bg-red-500/20",
+  no_show: "border-zinc-800 bg-zinc-800/10 hover:bg-zinc-800/20 dark:border-zinc-300 dark:bg-zinc-300/10",
   cancelled: "border-muted-foreground bg-muted line-through opacity-70",
 };
 

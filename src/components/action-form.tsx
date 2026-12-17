@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
+import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,8 @@ export function ActionForm({
     <form ref={ref} action={formAction} className={cn("grid gap-4", className)}>
       {children}
       {state?.error ? (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
+        <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {state.error}
         </p>
       ) : null}
