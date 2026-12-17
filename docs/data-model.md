@@ -109,6 +109,7 @@ Price and deposit: when a visit is created with a service, empty `zone`, `kind`,
 | `supabase/migrations/20261218000000_core_schema.sql` | Everything in "Foundation tables" above |
 | `supabase/migrations/20261218010000_optional_visit_client.sql` | A visit without a client: `client_id` nullable, `guest_name` |
 | `supabase/migrations/20261218020000_client_names_and_procedures.sql` | Client card: `instagram` (bare handle, unique per master), `first_name`, `last_name`; `full_name` generated ("First Last" or "@handle"). `procedure_records` and `procedure_pigments` (below) |
+| `supabase/migrations/20261218030000_procedure_reminders.sql` | Reminder windows on `procedure_records` (`correction_weeks_min/max`, `refresh_months_min/max`; empty = off) and the `procedure_reminders` view: status done / booked / upcoming / due / overdue per record and kind. Replaces the planned `treatment_cycles` table. |
 | `supabase/tests/local/run.sh` | Schema tests on a plain local Postgres 16 (no Supabase needed): roles, RLS, booking rules, double booking under simultaneous transactions, daylight saving |
 
 ## Next migrations (planned)

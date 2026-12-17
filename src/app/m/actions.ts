@@ -245,6 +245,8 @@ export async function saveProcedure(_: ActionState, form: FormData): Promise<Act
     needle: optional(form, "needle"),
     voltage: optional(form, "voltage"),
     notes: optional(form, "notes"),
+    ...reminderWindow(form, "correction", "correction_weeks", 52),
+    ...reminderWindow(form, "refresh", "refresh_months", 60),
   };
 
   let recordId = id;
@@ -287,6 +289,31 @@ export async function saveProcedure(_: ActionState, form: FormData): Promise<Act
   refresh();
   const back = str(form, "back").startsWith("/m/") ? str(form, "back") : `/m/clients/${clientId}`;
   redirect(`${back}?ok=${encodeURIComponent(id ? t.common.saved : t.procedure.created)}`);
+}
+
+/** A reminder window from the form, or nulls when the switch is off. Min and max are put in order. */
+function reminderWindow<F extends string>(form: FormData, name: string, field: F, max: number) {
+  const on = str(form, `remind_${name}`) === "on";
+  const clamp = (n: number) => Math.min(max, Math.max(1, Number.isFinite(n) ? n : 1));
+  const a = clamp(int(form, `${field}_min`));
+  const b = clamp(int(form, `${field}_max`));
+  return {
+    [`${field}_min`]: on ? Math.min(a, b) : null,
+    [`${field}_max`]: on ? Math.max(a, b) : null,
+  } as Record<`${F}_min` | `${F}_max`, number | null>;
+}
+
+/** Turn off one reminder of a procedure, from the Today list. */
+export async function dismissReminder(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const patch = str(form, "kind") === "refresh"
+    ? { refresh_months_min: null, refresh_months_max: null }
+    : { correction_weeks_min: null, correction_weeks_max: null };
+  const { error } = await supabase.from("procedure_records").update(patch).eq("id", str(form, "record_id")).eq("master_id", master.id);
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.reminders.dismissed };
 }
 
 export async function deleteProcedure(_: ActionState, form: FormData): Promise<ActionState> {

@@ -616,12 +616,16 @@ export type Database = {
         Row: {
           appointment_id: string | null;
           client_id: string;
+          correction_weeks_max: number | null;
+          correction_weeks_min: number | null;
           created_at: string;
           id: string;
           master_id: string;
           needle: string | null;
           notes: string | null;
           performed_on: string;
+          refresh_months_max: number | null;
+          refresh_months_min: number | null;
           technique: string | null;
           updated_at: string;
           voltage: string | null;
@@ -630,12 +634,16 @@ export type Database = {
         Insert: {
           appointment_id?: string | null;
           client_id: string;
+          correction_weeks_max?: number | null;
+          correction_weeks_min?: number | null;
           created_at?: string;
           id?: string;
           master_id: string;
           needle?: string | null;
           notes?: string | null;
           performed_on: string;
+          refresh_months_max?: number | null;
+          refresh_months_min?: number | null;
           technique?: string | null;
           updated_at?: string;
           voltage?: string | null;
@@ -644,12 +652,16 @@ export type Database = {
         Update: {
           appointment_id?: string | null;
           client_id?: string;
+          correction_weeks_max?: number | null;
+          correction_weeks_min?: number | null;
           created_at?: string;
           id?: string;
           master_id?: string;
           needle?: string | null;
           notes?: string | null;
           performed_on?: string;
+          refresh_months_max?: number | null;
+          refresh_months_min?: number | null;
           technique?: string | null;
           updated_at?: string;
           voltage?: string | null;
@@ -782,7 +794,22 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      procedure_reminders: {
+        Row: {
+          client_id: string | null;
+          due_from: string | null;
+          due_to: string | null;
+          kind: string | null;
+          master_id: string | null;
+          performed_on: string | null;
+          record_id: string | null;
+          status: string | null;
+          visit_id: string | null;
+          visit_starts_at: string | null;
+          zone: Database["public"]["Enums"]["treatment_zone"] | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: string };

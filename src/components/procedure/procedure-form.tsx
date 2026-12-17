@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/client";
 import { ZONES, type Zone } from "@/lib/types";
 import { saveProcedure } from "@/app/m/actions";
+import { DEFAULT_CORRECTION_WEEKS, DEFAULT_REFRESH_MONTHS } from "@/lib/reminders";
 
 export type PigmentInput = { brand: string; color: string; batch: string; mix: string };
 export type ProcedureInput = {
@@ -21,6 +22,9 @@ export type ProcedureInput = {
   voltage?: string | null;
   notes?: string | null;
   pigments: PigmentInput[];
+  /** Reminder windows; null = no reminder. */
+  correctionWeeks: [number, number] | null;
+  refreshMonths: [number, number] | null;
 };
 
 const EMPTY: PigmentInput = { brand: "", color: "", batch: "", mix: "" };
@@ -33,6 +37,8 @@ export function ProcedureForm({ value, back }: { value: ProcedureInput; back: st
     (value.pigments.length ? value.pigments : [EMPTY]).map((p, i) => ({ ...p, key: i })),
   );
   const [next, setNext] = useState(rows.length);
+  const [remindCorrection, setRemindCorrection] = useState(!!value.correctionWeeks);
+  const [remindRefresh, setRemindRefresh] = useState(!!value.refreshMonths);
 
   return (
     <ActionForm action={saveProcedure}>
@@ -102,7 +108,58 @@ export function ProcedureForm({ value, back }: { value: ProcedureInput; back: st
       <Field label={`${t.procedure.notes} (${t.common.optional})`} htmlFor="notes">
         <Textarea id="notes" name="notes" defaultValue={value.notes ?? ""} placeholder={t.procedure.notesPlaceholder} />
       </Field>
+      <fieldset className="grid gap-3 rounded-xl border border-border p-3">
+        <legend className="px-1 text-sm font-medium">{t.reminders.title}</legend>
+        <ReminderRow
+          label={t.reminders.remindCorrection}
+          on={remindCorrection}
+          onToggle={setRemindCorrection}
+          name="correction"
+          unit={t.reminders.weeksAfter}
+          range={value.correctionWeeks ?? DEFAULT_CORRECTION_WEEKS}
+          max={52}
+        />
+        <ReminderRow
+          label={t.reminders.remindRefresh}
+          on={remindRefresh}
+          onToggle={setRemindRefresh}
+          name="refresh"
+          unit={t.reminders.monthsAfter}
+          range={value.refreshMonths ?? DEFAULT_REFRESH_MONTHS}
+          max={60}
+        />
+        <p className="text-xs text-muted-foreground">{t.reminders.hint}</p>
+      </fieldset>
       <SubmitButton size="lg">{t.procedure.save}</SubmitButton>
     </ActionForm>
+  );
+}
+
+/** "Remind me about the correction  [4]–[8] weeks after" with a switch. */
+function ReminderRow({ label, on, onToggle, name, unit, range, max }: {
+  label: string;
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  name: "correction" | "refresh";
+  unit: string;
+  range: [number, number];
+  max: number;
+}) {
+  const field = name === "correction" ? "correction_weeks" : "refresh_months";
+  return (
+    <div className="grid gap-2">
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name={`remind_${name}`} checked={on} onChange={(e) => onToggle(e.target.checked)} className="size-5 accent-[var(--primary)]" />
+        {label}
+      </label>
+      {on ? (
+        <div className="flex items-center gap-2 pl-7 text-sm text-muted-foreground">
+          <Input name={`${field}_min`} type="number" min={1} max={max} defaultValue={range[0]} className="w-16" aria-label={`${label}: min`} />
+          –
+          <Input name={`${field}_max`} type="number" min={1} max={max} defaultValue={range[1]} className="w-16" aria-label={`${label}: max`} />
+          <span>{unit}</span>
+        </div>
+      ) : null}
+    </div>
   );
 }

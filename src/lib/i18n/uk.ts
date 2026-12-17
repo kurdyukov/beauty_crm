@@ -1,6 +1,14 @@
 import type { Messages } from "./en";
 
 // Українська — мова за замовчуванням.
+
+/** 1 день, 2 дні, 5 днів, 21 день… */
+const plural = (n: number, one: string, few: string, many: string) => {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+};
 export const uk: Messages = {
   app: {
     name: "Beauty CRM",
@@ -252,6 +260,25 @@ export const uk: Messages = {
     fromVisit: "Візит",
     forVisit: "Запис процедури",
     needsClient: "Щоб записати процедуру, прив’яжіть клієнта до візиту.",
+  },
+  reminders: {
+    title: "Нагадування",
+    correction: "Корекція",
+    refresh: "Оновлення",
+    what: (kind: "correction" | "refresh", zone: string) => `${kind === "correction" ? "Корекція" : "Оновлення"} · ${zone}`,
+    dueBy: (date: string) => `до ${date}`,
+    overdue: (days: number) => `прострочено на ${days} ${plural(days, "день", "дні", "днів")}`,
+    upcoming: (from: string, to: string) => `${from} – ${to}`,
+    booked: (when: string) => `записано на ${when}`,
+    done: "виконано",
+    book: "Записати",
+    dismiss: "Не нагадувати",
+    dismissed: "Нагадування вимкнено",
+    remindCorrection: "Нагадати про корекцію",
+    remindRefresh: "Нагадати про оновлення",
+    weeksAfter: "тижнів після",
+    monthsAfter: "місяців після",
+    hint: "Нагадування бачите лише ви. Вони зникають, коли візит записано або внесено наступну процедуру.",
   },
   services: {
     title: "Послуги",
