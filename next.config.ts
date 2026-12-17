@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // app renders on each request. Cache Components stay off for the prototype.
 const nextConfig: NextConfig = {
   cacheComponents: false,
+  // Photos are shrunk on the phone to about 250 KB; leave room for the thumbnail.
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

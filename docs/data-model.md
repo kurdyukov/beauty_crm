@@ -110,6 +110,7 @@ Price and deposit: when a visit is created with a service, empty `zone`, `kind`,
 | `supabase/migrations/20261218010000_optional_visit_client.sql` | A visit without a client: `client_id` nullable, `guest_name` |
 | `supabase/migrations/20261218020000_client_names_and_procedures.sql` | Client card: `instagram` (bare handle, unique per master), `first_name`, `last_name`; `full_name` generated ("First Last" or "@handle"). `procedure_records` and `procedure_pigments` (below) |
 | `supabase/migrations/20261218030000_procedure_reminders.sql` | Reminder windows on `procedure_records` (`correction_weeks_min/max`, `refresh_months_min/max`; empty = off) and the `procedure_reminders` view: status done / booked / upcoming / due / overdue per record and kind. Replaces the planned `treatment_cycles` table. |
+| `supabase/migrations/20261218040000_procedure_photos.sql` | Before / after / healed photos: `procedure_photos` (per procedure record, master only), `clients.photo_consent_at`, and the private Storage bucket `client-photos` with policies limiting each master to their own `<master_id>/` folder. Files are resized on the phone (≤1600 px, ~250 KB, plus a 480 px thumbnail) and shown via 1-hour signed URLs. Clients never see photos. |
 | `supabase/tests/local/run.sh` | Schema tests on a plain local Postgres 16 (no Supabase needed): roles, RLS, booking rules, double booking under simultaneous transactions, daylight saving |
 
 ## Next migrations (planned)

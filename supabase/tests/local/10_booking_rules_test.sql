@@ -238,11 +238,20 @@ select t.check((select status from public.procedure_reminders where zone='lips' 
 insert into public.procedure_records (master_id, client_id, performed_on, zone, refresh_months_min, refresh_months_max)
   select master_id, id, current_date - 1, 'lips', 12, 18 from public.clients where full_name='Client Two';
 select t.check((select count(*) from public.procedure_reminders where zone='lips' and status='done')=2 and (select count(*) from public.procedure_reminders where zone='lips' and status='upcoming')=1, 'a later record closes the earlier reminders and carries its own');
+-- Photos
+insert into public.procedure_photos (master_id, client_id, record_id, kind, storage_path, thumb_path)
+  select r.master_id, r.client_id, r.id, 'before', r.master_id || '/' || r.client_id || '/' || r.id || '/a.webp', r.master_id || '/' || r.client_id || '/' || r.id || '/a_thumb.webp'
+    from public.procedure_records r where r.needle='1RL 0.30';
+select t.check((select count(*) from public.procedure_photos)=1, 'master adds a before photo');
+select t.expect_error($$insert into public.procedure_photos (master_id, client_id, record_id, kind, storage_path, thumb_path) select r.master_id, r.client_id, r.id, 'after', 'someone-else/x.webp', 'someone-else/x_thumb.webp' from public.procedure_records r where r.needle='1RL 0.30'$$, 'photo file outside the master''s folder');
+select t.expect_error($$insert into public.procedure_photos (master_id, client_id, record_id, kind, storage_path, thumb_path) select r.master_id, (select id from public.clients where full_name='Client One'), r.id, 'after', r.master_id || '/b.webp', r.master_id || '/b_thumb.webp' from public.procedure_records r where r.needle='1RL 0.30'$$, 'photo of one client on another client''s procedure');
+update public.clients set photo_consent_at = now() where instagram='olena.brows';
+select t.check((select photo_consent_at is not null from public.clients where instagram='olena.brows'), 'photo consent recorded');
 set role authenticated;
 select set_config('request.jwt.claim.sub','cccccccc-0000-0000-0000-000000000001',false);
-select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_pigments)=0 and (select count(*) from public.procedure_reminders)=0, 'clients never see procedure records or reminders');
+select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_pigments)=0 and (select count(*) from public.procedure_reminders)=0 and (select count(*) from public.procedure_photos)=0, 'clients never see procedure records, reminders or photos');
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000002',false);
-select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_reminders)=0, 'another master sees no procedure records or reminders');
+select t.check((select count(*) from public.procedure_records)=0 and (select count(*) from public.procedure_reminders)=0 and (select count(*) from public.procedure_photos)=0, 'another master sees no procedure records, reminders or photos');
 select t.expect_error($$insert into public.procedure_records (master_id, client_id, performed_on, zone) select r.master_id, r.client_id, current_date, 'lips' from (select 'x' as d) z cross join lateral (select (select id from public.masters where user_id='aaaaaaaa-0000-0000-0000-000000000001') master_id, null::uuid client_id) r$$, 'another master writes a record into A''s workspace');
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
 

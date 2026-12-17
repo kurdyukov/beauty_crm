@@ -8,6 +8,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { isLocale } from "@/lib/i18n";
 import type { Messages } from "@/lib/i18n/en";
 import { instagramHandle } from "@/lib/instagram";
+import { PHOTO_BUCKET, PHOTO_KINDS, type PhotoKind } from "@/lib/photos";
 import { numberField } from "@/lib/money";
 import { siteOrigin } from "@/lib/origin";
 import { addDays, isValidDate, toInstant } from "@/lib/time";
@@ -287,7 +288,8 @@ export async function saveProcedure(_: ActionState, form: FormData): Promise<Act
   }
 
   refresh();
-  const back = str(form, "back").startsWith("/m/") ? str(form, "back") : `/m/clients/${clientId}`;
+  // A new record opens on its own page, where photos can be added right away.
+  const back = !id ? `/m/procedures/${recordId}` : str(form, "back").startsWith("/m/") ? str(form, "back") : `/m/clients/${clientId}`;
   redirect(`${back}?ok=${encodeURIComponent(id ? t.common.saved : t.procedure.created)}`);
 }
 
@@ -319,10 +321,96 @@ export async function dismissReminder(_: ActionState, form: FormData): Promise<A
 export async function deleteProcedure(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, master } = await requireMaster();
   const { t } = await getI18n();
+  // The photo rows go with the record; their files have to be removed here.
+  const { data: photos } = await supabase.from("procedure_photos").select("storage_path, thumb_path").eq("record_id", str(form, "id"));
+  if (photos?.length) await supabase.storage.from(PHOTO_BUCKET).remove(photos.flatMap((p) => [p.storage_path, p.thumb_path]));
   const { error } = await supabase.from("procedure_records").delete().eq("id", str(form, "id")).eq("master_id", master.id);
   if (error) return { error: await friendlyError(error) };
   refresh();
   redirect(`/m/clients/${str(form, "client_id")}?ok=${encodeURIComponent(t.procedure.deleted)}`);
+}
+
+// ------------------------------------------------------------------ photos
+
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const PHOTO_TYPES = ["image/webp", "image/jpeg"];
+
+/** One photo (already shrunk on the phone) and its thumbnail, added to a procedure. */
+export async function uploadPhoto(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const kind = str(form, "kind") as PhotoKind;
+  const photo = form.get("photo");
+  const thumb = form.get("thumb");
+  if (!PHOTO_KINDS.includes(kind) || !(photo instanceof Blob) || !(thumb instanceof Blob)) return { error: t.common.somethingWrong };
+  if (!PHOTO_TYPES.includes(photo.type) || !PHOTO_TYPES.includes(thumb.type)) return { error: t.photos.notImage };
+  if (photo.size > MAX_PHOTO_BYTES || thumb.size > MAX_PHOTO_BYTES) return { error: t.photos.tooBig };
+
+  const { data: record } = await supabase
+    .from("procedure_records")
+    .select("id, client_id, client:clients(photo_consent_at)")
+    .eq("id", str(form, "record_id"))
+    .eq("master_id", master.id)
+    .maybeSingle();
+  if (!record) return { error: t.common.somethingWrong };
+  if (!record.client?.photo_consent_at) return { error: t.photos.consentNeeded };
+
+  const ext = photo.type === "image/webp" ? "webp" : "jpg";
+  const base = `${master.id}/${record.client_id}/${record.id}/${crypto.randomUUID()}`;
+  const storagePath = `${base}.${ext}`;
+  const thumbPath = `${base}_thumb.${thumb.type === "image/webp" ? "webp" : "jpg"}`;
+  const bucket = supabase.storage.from(PHOTO_BUCKET);
+  const up1 = await bucket.upload(storagePath, photo, { contentType: photo.type, upsert: false });
+  if (up1.error) return { error: t.common.somethingWrong };
+  const up2 = await bucket.upload(thumbPath, thumb, { contentType: thumb.type, upsert: false });
+  if (up2.error) {
+    await bucket.remove([storagePath]);
+    return { error: t.common.somethingWrong };
+  }
+  const { error } = await supabase.from("procedure_photos").insert({
+    master_id: master.id,
+    client_id: record.client_id,
+    record_id: record.id,
+    kind,
+    storage_path: storagePath,
+    thumb_path: thumbPath,
+    width: intOrNull(form, "width"),
+    height: intOrNull(form, "height"),
+    bytes: photo.size,
+  });
+  if (error) {
+    await bucket.remove([storagePath, thumbPath]);
+    return { error: await friendlyError(error) };
+  }
+  refresh();
+  return { ok: t.photos.uploaded(1) };
+}
+
+export async function deletePhoto(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const { data: photo } = await supabase
+    .from("procedure_photos").select("id, storage_path, thumb_path").eq("id", str(form, "id")).eq("master_id", master.id).maybeSingle();
+  if (!photo) return { error: t.common.somethingWrong };
+  await supabase.storage.from(PHOTO_BUCKET).remove([photo.storage_path, photo.thumb_path]);
+  const { error } = await supabase.from("procedure_photos").delete().eq("id", photo.id);
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.photos.deleted };
+}
+
+/** Record (or withdraw) the client's consent to photos. */
+export async function setPhotoConsent(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, master } = await requireMaster();
+  const { t } = await getI18n();
+  const { error } = await supabase
+    .from("clients")
+    .update({ photo_consent_at: str(form, "consent") === "on" ? new Date().toISOString() : null })
+    .eq("id", str(form, "client_id"))
+    .eq("master_id", master.id);
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.photos.consentSaved };
 }
 
 // ---------------------------------------------------------------- services
