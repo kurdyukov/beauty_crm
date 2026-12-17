@@ -30,7 +30,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
                 <Icon className="size-6" strokeWidth={active ? 2.2 : 1.8} />
                 {item.label}
                 {item.badge ? (
-                  <span className="absolute top-1 left-1/2 ml-2 min-w-5 rounded-full bg-red-500 px-1.5 text-center text-[11px] leading-5 text-white">
+                  <span className="absolute top-1 left-1/2 ml-2 min-w-5 rounded-full bg-primary px-1.5 text-center text-[11px] leading-5 text-white">
                     {item.badge}
                   </span>
                 ) : null}

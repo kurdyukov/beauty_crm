@@ -11,7 +11,7 @@ const badgeVariants = cva(
         secondary: "bg-muted text-muted-foreground",
         success: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
         warning: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-        destructive: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
+        destructive: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900",
       },
     },
     defaultVariants: { variant: "default" },
