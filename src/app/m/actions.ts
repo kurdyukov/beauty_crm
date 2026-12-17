@@ -28,8 +28,7 @@ function refresh() {
 export async function createAppointment(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, master } = await requireMaster();
   const { t } = await getI18n();
-  const clientId = str(form, "client_id");
-  if (!clientId) return { error: t.appointment.pickClient };
+  const clientId = optional(form, "client_id");
   const date = str(form, "date");
   if (!isValidDate(date)) return { error: t.common.somethingWrong };
   const start = toInstant(date, str(form, "time"), master.timezone);
@@ -41,6 +40,7 @@ export async function createAppointment(_: ActionState, form: FormData): Promise
     .insert({
       master_id: master.id,
       client_id: clientId,
+      guest_name: clientId ? null : optional(form, "guest_name"),
       service_id: optional(form, "service_id"),
       corrects_appointment_id: optional(form, "corrects_appointment_id"),
       starts_at: start.toISOString(),
@@ -62,9 +62,13 @@ export async function updateAppointmentDetails(_: ActionState, form: FormData): 
   const { supabase, master } = await requireMaster();
   const { t } = await getI18n();
   const id = str(form, "id");
+  // A visit without a client can get one (or a name) later.
+  const clientId = optional(form, "client_id");
+  const linkClient = form.has("client_id") ? { client_id: clientId, guest_name: clientId ? null : optional(form, "guest_name") } : {};
   const { error } = await supabase
     .from("appointments")
     .update({
+      ...linkClient,
       price: numberField(form, "price"),
       deposit_amount: numberField(form, "deposit_amount"),
       location: optional(form, "location"),

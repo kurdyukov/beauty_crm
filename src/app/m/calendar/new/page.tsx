@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { fmtDayOfInstant, isValidDate, today } from "@/lib/time";
-import { PageHeader, Empty } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { VisitForm } from "./visit-form";
 
 export default async function NewVisitPage({ searchParams }: PageProps<"/m/calendar/new">) {
@@ -26,8 +25,7 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/m/calen
   return (
     <>
       <PageHeader title={t.calendar.newVisit} backHref="/m/calendar" />
-      {clients.length ? (
-        <VisitForm
+      <VisitForm
           clients={clients}
           services={servicesRes.data ?? []}
           pastVisits={(pastRes.data ?? []).map((v) => ({
@@ -40,11 +38,6 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/m/calen
           clientId={clientId}
           currency={master.currency}
         />
-      ) : (
-        <Empty>
-          <Link href="/m/clients/new" className="text-primary">{t.appointment.noClients}</Link>
-        </Empty>
-      )}
     </>
   );
 }

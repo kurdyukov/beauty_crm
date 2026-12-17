@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDays, ChevronRight, Inbox, Plus, Users } from "lucide-react";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
+import { visitTitle } from "@/lib/visit";
 import { addDays, fmtDate, toInstant, today } from "@/lib/time";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { AppointmentRow } from "@/components/appointment-row";
@@ -97,7 +98,7 @@ export default async function MasterHome({ searchParams }: PageProps<"/m">) {
           <div className="grid gap-2">
             {visits.map((a) => (
               <AppointmentRow key={a.id} href={`/m/appointments/${a.id}`} startsAt={a.starts_at} endsAt={a.ends_at} tz={tz}
-                title={a.client?.full_name ?? ""} subtitle={a.service?.name} zone={a.zone} status={a.status} />
+                title={visitTitle(a, t)} subtitle={a.service?.name} zone={a.zone} status={a.status} />
             ))}
           </div>
         ) : (
@@ -110,7 +111,7 @@ export default async function MasterHome({ searchParams }: PageProps<"/m">) {
           <div className="grid gap-2">
             {nextRes.data.map((a) => (
               <AppointmentRow key={a.id} href={`/m/appointments/${a.id}`} startsAt={a.starts_at} endsAt={a.ends_at} tz={tz}
-                title={a.client?.full_name ?? ""} subtitle={a.service?.name} zone={a.zone} showDay />
+                title={visitTitle(a, t)} subtitle={a.service?.name} zone={a.zone} showDay />
             ))}
           </div>
         </Section>

@@ -9,9 +9,9 @@ import type { ServiceKind, Zone } from "@/lib/types";
 import { createAppointment } from "../../actions";
 
 type ServiceOption = { id: string; name: string; zone: Zone; kind: ServiceKind; duration_minutes: number; price: number; deposit_amount: number };
-type PastVisit = { id: string; client_id: string; zone: Zone | null; label: string };
+type PastVisit = { id: string; client_id: string | null; zone: Zone | null; label: string };
 
-/** New visit: client, service (fills length, price and deposit), time, and for a correction the visit it corrects. */
+/** New visit: client (optional; a name instead for someone not in the list), service (fills length, price and deposit), time, and for a correction the visit it corrects. */
 export function VisitForm({
   clients,
   services,
@@ -33,16 +33,21 @@ export function VisitForm({
   const service = services.find((s) => s.id === serviceId);
   const [minutes, setMinutes] = useState(60);
   const needsLink = service && (service.kind === "correction" || service.kind === "refresh");
-  const linkable = pastVisits.filter((v) => v.client_id === client && (!service || v.zone === service.zone));
+  const linkable = client ? pastVisits.filter((v) => v.client_id === client && (!service || v.zone === service.zone)) : [];
 
   return (
     <ActionForm action={createAppointment}>
       <Field label={t.appointment.client} htmlFor="client_id">
-        <NativeSelect id="client_id" name="client_id" value={client} onChange={(e) => setClient(e.target.value)} required>
-          <option value="" disabled>{t.appointment.pickClient}</option>
+        <NativeSelect id="client_id" name="client_id" value={client} onChange={(e) => setClient(e.target.value)}>
+          <option value="">{t.appointment.noClient}</option>
           {clients.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
         </NativeSelect>
       </Field>
+      {client ? null : (
+        <Field label={`${t.appointment.guestName} (${t.common.optional})`} htmlFor="guest_name" hint={t.appointment.guestNameHint}>
+          <Input id="guest_name" name="guest_name" maxLength={120} />
+        </Field>
+      )}
       <Field label={t.appointment.service} htmlFor="service_id">
         <NativeSelect
           id="service_id"

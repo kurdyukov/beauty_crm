@@ -189,6 +189,23 @@ select t.check((select cancelled_at is not null and cancelled_by='client' and is
 select t.check((select not is_late_cancellation and cancelled_by='master' from public.appointments where starts_at='2027-03-01 10:00 Europe/Prague'), 'master cancellation is never late');
 select t.expect_error($$delete from public.appointments$$, 'master deletes visit history');
 
+-- ===== Visit without a client card
+insert into public.appointments (master_id, service_id, starts_at, ends_at, guest_name)
+  values (private.current_master_id(), t.id('brows'), '2027-06-07 10:00 Europe/Prague', '2027-06-07 12:30 Europe/Prague', 'Walk-in');
+select t.check((select client_id is null and price is not null and zone='brows' from public.appointments where guest_name='Walk-in'), 'visit without a client is saved and filled from the service');
+select t.expect_error($$insert into public.appointments (master_id, starts_at, ends_at) values (private.current_master_id(), '2027-06-07 11:00 Europe/Prague', '2027-06-07 11:30 Europe/Prague')$$, 'visit without a client still cannot overlap');
+select t.expect_error($$update public.appointments set client_id=(select id from public.clients where full_name='Client One') where guest_name='Walk-in'$$, 'client linked while the guest name is kept');
+update public.appointments set client_id=(select id from public.clients where full_name='Client One'), guest_name=null where guest_name='Walk-in';
+select t.check((select count(*) from public.appointments where starts_at='2027-06-07 10:00 Europe/Prague' and client_id is not null)=1, 'client linked to a visit later');
+update public.appointments set starts_at='2027-06-08 10:00 Europe/Prague', ends_at='2027-06-08 12:30 Europe/Prague' where starts_at='2027-06-07 10:00 Europe/Prague';
+insert into public.appointments (master_id, starts_at, ends_at) values (private.current_master_id(), '2027-06-09 10:00 Europe/Prague', '2027-06-09 11:00 Europe/Prague');
+update public.appointments set starts_at='2027-06-09 15:00 Europe/Prague', ends_at='2027-06-09 16:00 Europe/Prague' where starts_at='2027-06-09 10:00 Europe/Prague';
+select t.check((select count(*) from public.client_notifications where appointment_id=(select id from public.appointments where starts_at='2027-06-09 15:00 Europe/Prague'))=0, 'moving a visit without a client sends no notice');
+set role authenticated;
+select set_config('request.jwt.claim.sub','cccccccc-0000-0000-0000-000000000002',false);
+select t.check((select count(*) from public.appointments where client_id is null)=0, 'clients never see visits without a client');
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+
 -- ===== DST: 2027-03-28 clocks go forward in Prague
 select t.check((select min(starts_at) from public.get_available_slots(private.current_master_id(), date '2027-03-28', date '2027-03-28', t.id('brows'))) = '2027-03-28 06:00+00', 'DST day: 08:00 Prague = 06:00 UTC');
 select t.check((select min(starts_at) from public.get_available_slots(private.current_master_id(), date '2027-03-27', date '2027-03-27', t.id('brows'))) = '2027-03-27 07:00+00', 'day before DST: 08:00 Prague = 07:00 UTC');

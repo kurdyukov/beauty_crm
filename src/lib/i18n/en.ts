@@ -163,7 +163,9 @@ export const en = {
     late: "late",
     overlap: "This time overlaps another visit or a pending request.",
     pickClient: "Choose a client",
-    noClients: "Add a client first.",
+    noClient: "Without a client",
+    guestName: "Name",
+    guestNameHint: "For someone who is not in your clients yet.",
   },
   clients: {
     title: "Clients",

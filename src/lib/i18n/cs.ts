@@ -162,7 +162,9 @@ export const cs: Messages = {
     late: "pozdě",
     overlap: "Tento čas se kryje s jinou návštěvou nebo žádostí.",
     pickClient: "Vyberte klientku",
-    noClients: "Nejdřív přidejte klientku.",
+    noClient: "Bez klientky",
+    guestName: "Jméno",
+    guestNameHint: "Pro někoho, kdo ještě není mezi klientkami.",
   },
   clients: {
     title: "Klientky",
