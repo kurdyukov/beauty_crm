@@ -5,13 +5,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { fmtDayOfInstant, fmtTimeRange } from "@/lib/time";
 import type { AppointmentStatus, Zone } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const ZONE_DOT: Record<Zone, string> = {
-  brows: "bg-amber-700",
-  lips: "bg-rose-500",
-  eyes: "bg-slate-800 dark:bg-slate-300",
-  other: "bg-muted-foreground",
-};
+import { ZONE_DOT } from "@/lib/zone-colors";
 
 /** One visit in a list: time, client or service, a dot for the zone, status. */
 export async function AppointmentRow({

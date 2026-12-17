@@ -19,6 +19,8 @@ export function VisitForm({
   pastVisits,
   date,
   clientId,
+  time,
+  minutes: initialMinutes,
   currency,
 }: {
   clients: { id: string; full_name: string }[];
@@ -26,13 +28,15 @@ export function VisitForm({
   pastVisits: PastVisit[];
   date: string;
   clientId?: string;
+  time?: string;
+  minutes?: number;
   currency: string;
 }) {
   const { t } = useI18n();
   const [client, setClient] = useState(clientId ?? "");
   const [serviceId, setServiceId] = useState("");
   const service = services.find((s) => s.id === serviceId);
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState(initialMinutes ?? 60);
   const needsLink = service && (service.kind === "correction" || service.kind === "refresh");
   const linkable = client ? pastVisits.filter((v) => v.client_id === client && (!service || v.zone === service.zone)) : [];
 
@@ -80,7 +84,7 @@ export function VisitForm({
           <Input id="date" name="date" type="date" defaultValue={date} required />
         </Field>
         <Field label={t.appointment.time} htmlFor="time">
-          <Input id="time" name="time" type="time" step={900} defaultValue="10:00" required />
+          <Input id="time" name="time" type="time" step={900} defaultValue={time ?? "10:00"} required />
         </Field>
       </div>
       <Field label={t.appointment.duration} htmlFor="minutes" hint={service ? t.appointment.durationHint : undefined}>
