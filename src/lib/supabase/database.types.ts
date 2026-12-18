@@ -447,6 +447,7 @@ export type Database = {
           last_name: string | null;
           master_id: string;
           phone: string | null;
+          photo_consent_at: string | null;
           preferred_locale: Database["public"]["Enums"]["app_locale"] | null;
           source: string | null;
           status: Database["public"]["Enums"]["client_status"];
@@ -468,6 +469,7 @@ export type Database = {
           last_name?: string | null;
           master_id: string;
           phone?: string | null;
+          photo_consent_at?: string | null;
           preferred_locale?: Database["public"]["Enums"]["app_locale"] | null;
           source?: string | null;
           status?: Database["public"]["Enums"]["client_status"];
@@ -489,6 +491,7 @@ export type Database = {
           last_name?: string | null;
           master_id?: string;
           phone?: string | null;
+          photo_consent_at?: string | null;
           preferred_locale?: Database["public"]["Enums"]["app_locale"] | null;
           source?: string | null;
           status?: Database["public"]["Enums"]["client_status"];
@@ -570,6 +573,63 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      procedure_photos: {
+        Row: {
+          bytes: number | null;
+          client_id: string;
+          created_at: string;
+          height: number | null;
+          id: string;
+          kind: Database["public"]["Enums"]["photo_kind"];
+          master_id: string;
+          record_id: string;
+          storage_path: string;
+          thumb_path: string;
+          width: number | null;
+        };
+        Insert: {
+          bytes?: number | null;
+          client_id: string;
+          created_at?: string;
+          height?: number | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["photo_kind"];
+          master_id: string;
+          record_id: string;
+          storage_path: string;
+          thumb_path: string;
+          width?: number | null;
+        };
+        Update: {
+          bytes?: number | null;
+          client_id?: string;
+          created_at?: string;
+          height?: number | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["photo_kind"];
+          master_id?: string;
+          record_id?: string;
+          storage_path?: string;
+          thumb_path?: string;
+          width?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "procedure_photos_master_id_client_id_fkey";
+            columns: ["master_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["master_id", "id"];
+          },
+          {
+            foreignKeyName: "procedure_photos_master_id_record_id_fkey";
+            columns: ["master_id", "record_id"];
+            isOneToOne: false;
+            referencedRelation: "procedure_records";
+            referencedColumns: ["master_id", "id"];
+          },
+        ];
       };
       procedure_pigments: {
         Row: {
@@ -834,6 +894,7 @@ export type Database = {
       booking_request_status: "pending" | "approved" | "rejected" | "expired" | "withdrawn";
       cancelled_by: "master" | "client";
       client_status: "active" | "inactive";
+      photo_kind: "before" | "after" | "healed";
       service_kind: "consultation" | "primary" | "correction" | "refresh" | "removal" | "other";
       treatment_zone: "brows" | "lips" | "eyes" | "other";
     };
@@ -854,6 +915,7 @@ export const Constants = {
       booking_request_status: ["pending", "approved", "rejected", "expired", "withdrawn"],
       cancelled_by: ["master", "client"],
       client_status: ["active", "inactive"],
+      photo_kind: ["before", "after", "healed"],
       service_kind: ["consultation", "primary", "correction", "refresh", "removal", "other"],
       treatment_zone: ["brows", "lips", "eyes", "other"],
     },

@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { requireMaster } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import { fmtDateTime, today } from "@/lib/time";
+import { fmtDate, fmtDateTime, today } from "@/lib/time";
+import { signedPhotoUrls } from "@/lib/photos";
+import { PhotoConsent } from "@/components/procedure/photo-consent";
+import { PhotoGrid } from "@/components/procedure/photo-grid";
 import { toReminder } from "@/lib/reminders";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -27,13 +30,17 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
 
   const { data: client } = await supabase.from("clients").select("*").eq("id", id).eq("master_id", master.id).maybeSingle();
   if (!client) notFound();
-  const [visitsRes, notesRes, proceduresRes, remindersRes] = await Promise.all([
+  const [visitsRes, notesRes, proceduresRes, remindersRes, photosRes] = await Promise.all([
     supabase.from("appointments").select("*, service:services(name)").eq("client_id", id).order("starts_at", { ascending: false }).limit(50),
     supabase.from("client_notes").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("procedure_records").select("*, pigments:procedure_pigments(*)").eq("client_id", id)
       .order("performed_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("procedure_reminders").select("*").eq("client_id", id),
+    supabase.from("procedure_photos").select("id, kind, thumb_path, storage_path, record_id, created_at").eq("client_id", id)
+      .order("created_at", { ascending: false }).limit(120),
   ]);
+  const photos = photosRes.data ?? [];
+  const photoUrls = await signedPhotoUrls(supabase, photos.flatMap((p) => [p.thumb_path, p.storage_path]));
   const reminders = (remindersRes.data ?? []).map(toReminder);
   const day = today(tz);
   const procedures = proceduresRes.data ?? [];
@@ -81,6 +88,28 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/m
         ) : (
           <Empty>{t.clients.noProcedures}</Empty>
         )}
+      </Section>
+
+      <Section title={t.photos.timeline}>
+        <Card className="grid gap-4 p-4">
+          {procedures
+            .filter((r) => photos.some((p) => p.record_id === r.id))
+            .map((r) => (
+              <div key={r.id}>
+                <Link href={`/m/procedures/${r.id}`} className="mb-2 block text-sm font-medium">
+                  {fmtDate(r.performed_on, locale, { day: "numeric", month: "short", year: "numeric" })} · {t.zone[r.zone]}
+                </Link>
+                <PhotoGrid
+                  photos={photos
+                    .filter((p) => p.record_id === r.id)
+                    .reverse()
+                    .map((p) => ({ id: p.id, kind: p.kind, thumbUrl: photoUrls[p.thumb_path], fullUrl: photoUrls[p.storage_path] }))}
+                />
+              </div>
+            ))}
+          {photos.length ? null : <p className="text-sm text-muted-foreground">{t.photos.empty}</p>}
+          <PhotoConsent clientId={client.id} consentAt={client.photo_consent_at} tz={tz} />
+        </Card>
       </Section>
 
       <Section title={t.clients.visits}>
